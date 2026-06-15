@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>資格勉強 管理ツール</title>
+
+<!-- ▼ スマホでアプリとして使うための設定（ホーム画面に追加） -->
+<meta name="theme-color" content="#3b63d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="勉強管理">
+<meta name="application-name" content="勉強管理">
+
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2733; --muted:#6b7686;
+    --line:#e4e8f0; --accent:#3b63d6; --accent2:#12a08a;
+    --warn:#e0533d; --shadow:0 1px 3px rgba(20,30,60,.08),0 6px 20px rgba(20,30,60,.06);
+    --guide:#3b63d6; --sogo:#12a08a;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;}
+  header{background:linear-gradient(135deg,#3b63d6,#5a3bd6);color:#fff;
+    padding:calc(16px + var(--safe-top)) 22px 18px;}
+  header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.02em}
+  header p{margin:4px 0 0;font-size:12.5px;opacity:.85}
+  .wrap{max-width:1040px;margin:0 auto;padding:18px 16px calc(60px + var(--safe-bottom));}
+
+  /* Dashboard */
+  .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 8px;}
+  .stat{background:var(--card);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);}
+  .stat .label{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .stat .big{font-size:26px;font-weight:700;line-height:1}
+  .stat .sub{font-size:11px;color:var(--muted);margin-top:4px}
+  .stat.guide{border-top:3px solid var(--guide)}
+  .stat.sogo{border-top:3px solid var(--sogo)}
+  .stat .big small{font-size:13px;font-weight:600;color:var(--muted)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin:18px 0 14px;flex-wrap:wrap}
+  .tab{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+    font-size:13.5px;cursor:pointer;color:var(--muted);font-weight:600;transition:.15s}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+  .card h2{margin:0 0 14px;font-size:15px}
+  .card h3{margin:18px 0 10px;font-size:13px;color:var(--muted);font-weight:700}
+
+  /* Timer */
+  .timer-display{font-size:clamp(56px,18vw,72px);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;margin:6px 0 4px}
+  .timer-mode{text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px}
+  .timer-mode .badge{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;color:#fff;font-size:12px}
+  .badge.work{background:var(--accent2)} .badge.brk{background:#e0a23d}
+  .timer-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .btn{border:none;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;transition:.15s;
+    touch-action:manipulation}
+  .btn-primary{background:var(--accent2);color:#fff}
+  .btn-ghost{background:#eef1f7;color:var(--ink)}
+  .btn-danger{background:#fdecea;color:var(--warn)}
+  .btn:hover{filter:brightness(.96)}
+  .btn:active{transform:scale(.97)}
+  .btn-sm{padding:6px 12px;font-size:12.5px;border-radius:7px}
+  .pomo-dots{text-align:center;margin:8px 0 2px;font-size:13px;color:var(--muted)}
+  .timer-row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  select,input[type=text],input[type=number],input[type=date]{font-family:inherit;font-size:16px;
+    padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+  select{min-width:200px}
+  label.fld{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+
+  /* Table */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:11.5px;color:var(--muted);font-weight:700;background:#fafbfd}
+  .pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap;font-weight:700;line-height:1.7}
+  .pill.guide{background:var(--guide)} .pill.sogo{background:var(--sogo)}
+  .tbl-actions{display:flex;gap:6px}
+  .ico{cursor:pointer;color:var(--muted);font-size:15px;background:none;border:none;padding:4px 6px}
+  .ico:hover{color:var(--warn)}
+  .filter-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:24px}
+
+  /* Progress bars */
+  .prog{margin-bottom:14px}
+  .prog .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;gap:8px}
+  .prog .top .name{font-weight:600}
+  .prog .top .val{color:var(--muted);white-space:nowrap}
+  .bar{height:10px;background:#eef1f7;border-radius:999px;overflow:hidden}
+  .bar > span{display:block;height:100%;border-radius:999px;transition:width .4s}
+  .bar.guide > span{background:var(--guide)} .bar.sogo > span{background:var(--sogo)}
+  .exam-head{display:flex;align-items:center;gap:8px;margin:18px 0 12px;font-weight:700;font-size:14px;flex-wrap:wrap}
+  .exam-head .pill{font-size:11px;padding:3px 10px}
+  #paceSummary .big{font-size:30px;font-weight:700;line-height:1}
+  #paceSummary .big small{font-size:14px;color:var(--muted);font-weight:600}
+  #paceSummary .sub{font-size:12.5px;color:var(--muted);margin-top:5px}
+
+  /* Weekly chart */
+  .chart{display:flex;align-items:flex-end;gap:8px;height:140px;padding:10px 4px 0;border-bottom:1px solid var(--line)}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+  .chart .col .b{width:70%;max-width:34px;background:linear-gradient(180deg,#5a3bd6,#3b63d6);border-radius:5px 5px 0 0;min-height:2px;transition:height .4s}
+  .chart .col .cap{font-size:10px;color:var(--muted)}
+  .chart .col .v{font-size:10px;color:var(--ink);font-weight:600}
+
+  .row-inline{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .note{font-size:12px;color:var(--muted);background:#f0f4ff;border:1px solid #dce6ff;border-radius:8px;padding:10px 12px;margin-bottom:14px}
+  .note b{color:var(--ink)}
+  .target-grid{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;font-size:13px}
+  .target-grid input{width:80px}
+  .small{font-size:11.5px;color:var(--muted)}
+  footer{text-align:center;font-size:11px;color:var(--muted);padding:20px}
+  .toast{position:fixed;left:50%;bottom:calc(28px + var(--safe-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:11px 20px;border-radius:10px;font-size:13.5px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  .toast.show{opacity:1}
+
+  /* インストール案内バナー */
+  .install-tip{background:#fffaf0;border:1px solid #f3e2c0;color:#7a5c1e;border-radius:10px;
+    padding:10px 12px;font-size:12.5px;display:flex;gap:10px;align-items:center;margin:14px 0 0}
+  .install-tip button{margin-left:auto;flex:none}
+
+  /* スマホ最適化 */
+  @media (max-width:560px){
+    header{padding:calc(14px + var(--safe-top)) 16px 14px;}
+    header h1{font-size:17px}
+    header p{font-size:11.5px}
+    .wrap{padding:14px 12px calc(50px + var(--safe-bottom));}
+    .dash{grid-template-columns:1fr 1fr;gap:10px}
+    .stat{padding:12px 13px}
+    .stat .big{font-size:22px}
+    .card{padding:15px}
+    .tab{padding:9px 14px;font-size:13px}
+    select{min-width:0;width:100%}
+    .timer-row > div{width:100%}
+    .timer-controls .btn{flex:1 1 auto}
+    .row-inline > div{flex:1 1 100%}
+    .target-grid input{width:70px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 資格勉強 管理ツール</h1>
+  <p>全国通訳案内士（8/16）／ 総合旅行業務取扱管理者（10/24） — ポモドーロ・タイムシート・進捗管理</p>
+</header>
+
+<div class="wrap">
+  <!-- Dashboard -->
+  <div class="dash" id="dash"></div>
+
+  <!-- インストール案内（スマホのみ） -->
+  <div class="install-tip" id="installTip" style="display:none">
+    <span id="installTipText">📱 ホーム画面に追加すると、アプリのように使えます。</span>
+    <button class="btn btn-primary btn-sm" id="btnInstall" style="display:none">インストール</button>
+    <button class="ico" id="btnInstallClose" title="閉じる">✕</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="timer">⏱ タイマー</div>
+    <div class="tab" data-tab="sheet">📝 タイムシート</div>
+    <div class="tab" data-tab="progress">📊 進捗管理</div>
+    <div class="tab" data-tab="settings">⚙️ 設定・データ</div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="panel active" id="panel-timer">
+    <div class="card">
+      <div class="timer-mode"><span class="badge work" id="modeBadge">作業</span></div>
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div class="pomo-dots" id="pomoDots"></div>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="btnStart">開始</button>
+        <button class="btn btn-ghost" id="btnPause" disabled>一時停止</button>
+        <button class="btn btn-ghost" id="btnReset">リセット</button>
+        <button class="btn btn-ghost btn-sm" id="btnSkip">このセッションを記録して次へ</button>
+      </div>
+      <div class="timer-row">
+        <div>
+          <label class="fld">この勉強の科目</label>
+          <select id="timerSubject"></select>
+        </div>
+      </div>
+      <p class="small" style="text-align:center;margin-top:14px">
+        作業1回（<span id="workLenLabel">25</span>分）完了ごとに、選択中の科目へ自動記録されます。休憩時間は記録しません。
+      </p>
+    </div>
+  </div>
+
+  <!-- TIMESHEET -->
+  <div class="panel" id="panel-sheet">
+    <div class="card">
+      <h2>記録を手動で追加</h2>
+      <div class="row-inline">
+        <div><label class="fld">日付</label><input type="date" id="mDate"></div>
+        <div><label class="fld">科目</label><select id="mSubject"></select></div>
+        <div><label class="fld">分</label><input type="number" id="mMin" value="30" min="1" step="5" style="width:80px"></div>
+        <div style="flex:1;min-width:160px"><label class="fld">メモ（任意）</label><input type="text" id="mNote" placeholder="例: 過去問 第3章"></div>
+        <button class="btn btn-primary" id="btnAddManual">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="filter-row">
+        <h2 style="margin:0;flex:1">記録一覧</h2>
+        <button class="btn btn-ghost btn-sm" data-range="today">今日</button>
+        <button class="btn btn-ghost btn-sm" data-range="week">今週</button>
+        <button class="btn btn-ghost btn-sm" data-range="all">全期間</button>
+      </div>
+      <div id="sheetTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="panel" id="panel-progress">
+    <div class="card">
+      <h2>今週の推奨ペース（試験日から逆算）</h2>
+      <div id="paceSummary" style="margin-bottom:14px"></div>
+      <div id="paceWrap"></div>
+      <p class="small" style="margin-top:6px">「残り目標時間 ÷ 残り週数」で算出。記録や目標を変えると自動で再計算されます。バーは今週の実績／推奨の達成度です。</p>
+    </div>
+    <div class="card">
+      <h2>科目別・試験別 進捗</h2>
+      <div id="progressWrap"></div>
+    </div>
+    <div class="card">
+      <h2>週ごとの勉強時間</h2>
+      <div class="chart" id="weekChart"></div>
+      <p class="small" style="margin-top:8px">直近8週間（時間）</p>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="panel" id="panel-settings">
+    <div class="card">
+      <h2>目標時間（科目別・編集できます）</h2>
+      <div class="note">
+        <b>科目免除メモ：</b>国内旅行業務取扱管理者の保有により、総合は「旅行業法」「国内旅行実務」が免除、通訳案内士は「日本地理」が免除（出願時の免除申請が前提）。下記は免除後に必要な科目のみです。<br>
+        <b>総合の目標：</b>合計 <span id="sogoTotalLabel">70</span> 時間を目安に各科目へ配分しています。
+      </div>
+      <div class="target-grid" id="targetGrid"></div>
+    </div>
+    <div class="card">
+      <h2>ポモドーロ設定</h2>
+      <div class="row-inline">
+        <div><label class="fld">作業（分）</label><input type="number" id="setWork" min="1" max="120" style="width:90px"></div>
+        <div><label class="fld">休憩（分）</label><input type="number" id="setBreak" min="1" max="60" style="width:90px"></div>
+        <button class="btn btn-primary" id="btnSaveTimer">保存</button>
+      </div>
+      <p class="small" style="margin-top:8px">※ 動作確認用に短い分数（例: 作業1分）に設定すると、記録の流れをすぐ確認できます。</p>
+    </div>
+    <div class="card">
+      <h2>データのバックアップ</h2>
+      <div class="row-inline">
+        <button class="btn btn-ghost" id="btnExportJson">JSONエクスポート</button>
+        <button class="btn btn-ghost" id="btnExportCsv">CSVエクスポート</button>
+        <button class="btn btn-ghost" id="btnImport">JSONインポート</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+      <p class="small" style="margin-top:8px">データはこの端末のブラウザ内（localStorage）に自動保存されます。端末を移行するときはJSONで書き出してください。</p>
+      <button class="btn btn-danger btn-sm" id="btnClear" style="margin-top:10px">全データを消去</button>
+    </div>
+  </div>
+
+  <footer>データはお使いの端末にローカル保存されます ・ 2026年版</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- 定数・初期データ ---------- */
+const EXAMS = [
+  { id:"guide", name:"全国通訳案内士", short:"通訳案内士", date:"2026-08-16", cls:"guide" },
+  { id:"sogo",  name:"総合旅行業務取扱管理者", short:"総合", date:"2026-10-24", cls:"sogo" },
+];
+// 総合は「合計70時間」を目安に配分（合計: 15+15+18+10+12 = 70h）
+const DEFAULT_SUBJECTS = [
+  { id:"g_lang",  examId:"guide", name:"外国語（英語）",         target:30 },
+  { id:"g_hist",  examId:"guide", name:"日本歴史",               target:25 },
+  { id:"g_gen",   examId:"guide", name:"一般常識",               target:15 },
+  { id:"g_prac",  examId:"guide", name:"通訳案内の実務",         target:10 },
+  { id:"s_yak",   examId:"sogo",  name:"約款",                   target:15 },
+  { id:"s_eng",   examId:"sogo",  name:"海外旅行実務 ― 英語",     target:15 },
+  { id:"s_geo",   examId:"sogo",  name:"海外旅行実務 ― 海外観光地理", target:18 },
+  { id:"s_law",   examId:"sogo",  name:"海外旅行実務 ― 出入国関係法令", target:10 },
+  { id:"s_fare",  examId:"sogo",  name:"海外旅行実務 ― 国際航空運賃・時差", target:12 },
+];
+// 総合の科目を70時間に再配分するための値（移行・リセット時に使用）
+const SOGO_TARGETS_70 = { s_yak:15, s_eng:15, s_geo:18, s_law:10, s_fare:12 };
+const DATA_VERSION = 2;
+
+/* ---------- 状態の保存・読込 ---------- */
+const LS_KEY = "studyTrackerV1";
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(!s.subjects || !s.subjects.length) s.subjects = clone(DEFAULT_SUBJECTS);
+      if(!s.sessions) s.sessions = [];
+      if(!s.timer) s.timer = { work:25, brk:5 };
+      return migrate(s);
+    }
+  }catch(e){ console.warn(e); }
+  return { v:DATA_VERSION, subjects: clone(DEFAULT_SUBJECTS), sessions: [], timer:{ work:25, brk:5 } };
+}
+// 既存データを新しい仕様（総合=70時間）へ更新。記録（sessions）はそのまま残す。
+function migrate(s){
+  if((s.v||1) < 2){
+    s.subjects.forEach(sub=>{
+      if(sub.examId==="sogo" && SOGO_TARGETS_70[sub.id]!=null){
+        sub.target = SOGO_TARGETS_70[sub.id];
+      }
+    });
+    s.v = 2;
+    localStorage.setItem(LS_KEY, JSON.stringify(s));
+  }
+  return s;
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- 日付ユーティリティ ---------- */
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function daysUntil(dateStr){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const t = new Date(dateStr+"T00:00:00");
+  return Math.round((t - now) / 86400000);
+}
+function startOfWeek(d){ // 月曜始まり
+  const x = new Date(d); x.setHours(0,0,0,0);
+  const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x;
+}
+function fmtHM(min){
+  const h = Math.floor(min/60), m = min%60;
+  if(h>0) return `${h}<small>h</small> ${m}<small>m</small>`;
+  return `${m}<small>m</small>`;
+}
+function hours(min){ return (min/60); }
+
+/* ---------- 集計 ---------- */
+function subjectById(id){ return state.subjects.find(s=>s.id===id); }
+function examById(id){ return EXAMS.find(e=>e.id===id); }
+function minutesBySubject(id){ return state.sessions.filter(s=>s.subjectId===id).reduce((a,s)=>a+s.minutes,0); }
+function minutesByExam(id){
+  const subs = state.subjects.filter(s=>s.examId===id).map(s=>s.id);
+  return state.sessions.filter(s=>subs.includes(s.subjectId)).reduce((a,s)=>a+s.minutes,0);
+}
+function targetByExam(id){ return state.subjects.filter(s=>s.examId===id).reduce((a,s)=>a+(+s.target||0),0); }
+function totalMinutes(){ return state.sessions.reduce((a,s)=>a+s.minutes,0); }
+function minutesToday(){ const t=todayStr(); return state.sessions.filter(s=>s.date===t).reduce((a,s)=>a+s.minutes,0); }
+function minutesThisWeek(){
+  const sow = startOfWeek(new Date());
+  return state.sessions.filter(s=> new Date(s.date+"T00:00:00") >= sow).reduce((a,s)=>a+s.minutes,0);
+}
+function minutesThisWeekByExam(id){
+  const sow = startOfWeek(new Date());
+  const subs = state.subjects.filter(s=>s.examId===id).map(s=>s.id);
+  return state.sessions.filter(s=> subs.includes(s.subjectId) && new Date(s.date+"T00:00:00") >= sow).reduce((a,s)=>a+s.minutes,0);
+}
+// 試験日から逆算した「1週あたりの推奨学習時間（h）」
+function recWeekly(exam){
+  const d = daysUntil(exam.date);
+  if(d<=0) return 0;
+  const weeks = Math.max(1, Math.ceil(d/7));
+  const remainH = Math.max(0, targetByExam(exam.id) - minutesByExam(exam.id)/60);
+  return remainH/weeks;
+}
+function recWeeklyTotal(){ return EXAMS.reduce((a,e)=>a+recWeekly(e),0); }
+
+/* ---------- 描画: ダッシュボード ---------- */
+function renderDash(){
+  const dash = document.getElementById("dash");
+  const cards = [];
+  EXAMS.forEach(e=>{
+    const d = daysUntil(e.date);
+    const dtxt = d>0 ? `${d}<small>日</small>` : (d===0 ? "本日！" : `終了`);
+    cards.push(`<div class="stat ${e.cls}"><div class="label">${e.short} まで</div>
+      <div class="big">${dtxt}</div><div class="sub">${e.date.replace(/-/g,"/")}</div></div>`);
+  });
+  cards.push(`<div class="stat"><div class="label">今日</div><div class="big">${fmtHM(minutesToday())}</div><div class="sub">本日の学習</div></div>`);
+  const recW = recWeeklyTotal();
+  cards.push(`<div class="stat"><div class="label">今週</div><div class="big">${fmtHM(minutesThisWeek())}</div><div class="sub">推奨 ${recW.toFixed(1)}h（月曜〜）</div></div>`);
+  cards.push(`<div class="stat"><div class="label">累計</div><div class="big">${fmtHM(totalMinutes())}</div><div class="sub">${state.sessions.length}件の記録</div></div>`);
+  dash.innerHTML = cards.join("");
+}
+
+/* ---------- 描画: 科目セレクタ ---------- */
+function subjectOptions(){
+  return EXAMS.map(e=>{
+    const opts = state.subjects.filter(s=>s.examId===e.id)
+      .map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
+    return `<optgroup label="${e.short}">${opts}</optgroup>`;
+  }).join("");
+}
+function renderSelectors(){
+  const html = subjectOptions();
+  const ts = document.getElementById("timerSubject");
+  const ms = document.getElementById("mSubject");
+  const tv = ts.value, mv = ms.value;
+  ts.innerHTML = html; ms.innerHTML = html;
+  if(tv) ts.value = tv; if(mv) ms.value = mv;
+}
+
+/* ---------- タイマー ---------- */
+let timer = { mode:"work", remaining:0, intervalId:null, running:false, pomos:0, endAt:null };
+
+function timerLen(mode){ return (mode==="work"? state.timer.work : state.timer.brk) * 60; }
+function resetTimer(toMode){
+  stopTick();
+  timer.mode = toMode || "work";
+  timer.remaining = timerLen(timer.mode);
+  timer.running = false;
+  timer.endAt = null;
+  updateTimerUI();
+}
+function stopTick(){ if(timer.intervalId){ clearInterval(timer.intervalId); timer.intervalId=null; } document.title="資格勉強 管理ツール"; }
+function tick(){
+  // 実時間ベースで残りを計算（スマホでバックグラウンドに入っても狂わない）
+  if(timer.endAt){ timer.remaining = Math.round((timer.endAt - Date.now())/1000); }
+  if(timer.remaining<=0){ onTimerComplete(); return; }
+  updateTimerUI();
+}
+function startTick(){
+  if(timer.running) return;
+  timer.running = true;
+  timer.endAt = Date.now() + Math.max(0,timer.remaining)*1000;
+  document.getElementById("btnStart").disabled = true;
+  document.getElementById("btnPause").disabled = false;
+  timer.intervalId = setInterval(tick,500);
+  updateTimerUI();
+}
+function pauseTick(){
+  if(timer.endAt){ timer.remaining = Math.round((timer.endAt - Date.now())/1000); }
+  timer.running=false; timer.endAt=null; stopTick();
+  document.getElementById("btnStart").disabled=false;
+  document.getElementById("btnPause").disabled=true;
+  updateTimerUI();
+}
+function onTimerComplete(){
+  stopTick();
+  timer.running=false; timer.endAt=null;
+  if(timer.mode==="work"){
+    logTimerSession();
+    timer.pomos++;
+    beep(2);
+    toast(`作業 ${state.timer.work}分 完了！記録しました 🎉`);
+    resetTimer("brk");
+  }else{
+    beep(1);
+    toast("休憩おわり。次の作業へ！");
+    resetTimer("work");
+  }
+  document.getElementById("btnStart").disabled=false;
+  document.getElementById("btnPause").disabled=true;
+}
+function logTimerSession(){
+  const subId = document.getElementById("timerSubject").value;
+  if(!subId) return;
+  state.sessions.push({ date:todayStr(), subjectId:subId, minutes:state.timer.work, note:"ポモドーロ", source:"timer" });
+  save(); renderAll();
+}
+function updateTimerUI(){
+  const m = Math.floor(Math.max(0,timer.remaining)/60), s = Math.max(0,timer.remaining)%60;
+  const disp = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  document.getElementById("timerDisplay").textContent = disp;
+  const badge = document.getElementById("modeBadge");
+  badge.textContent = timer.mode==="work" ? "作業" : "休憩";
+  badge.className = "badge " + (timer.mode==="work"?"work":"brk");
+  document.getElementById("pomoDots").textContent =
+    timer.pomos>0 ? "🍅".repeat(Math.min(timer.pomos,12)) + `  本日 ${timer.pomos} ポモドーロ` : "まだ記録なし";
+  if(timer.running) document.title = `${disp} ${timer.mode==="work"?"作業":"休憩"} ・ 資格勉強`;
+}
+function beep(times){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    let t = ctx.currentTime;
+    for(let i=0;i<times;i++){
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.3, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.32);
+      o.start(t); o.stop(t+0.34); t += 0.42;
+    }
+    if(navigator.vibrate) navigator.vibrate(times>1?[120,80,120]:[120]);
+  }catch(e){}
+}
+
+/* ---------- タイムシート ---------- */
+let sheetRange = "today";
+function inRange(dateStr){
+  if(sheetRange==="all") return true;
+  if(sheetRange==="today") return dateStr===todayStr();
+  if(sheetRange==="week") return new Date(dateStr+"T00:00:00") >= startOfWeek(new Date());
+  return true;
+}
+function renderSheet(){
+  const wrap = document.getElementById("sheetTableWrap");
+  const rows = state.sessions
+    .map((s,i)=>({s,i}))
+    .filter(o=>inRange(o.s.date))
+    .sort((a,b)=> a.s.date<b.s.date?1:(a.s.date>b.s.date?-1:b.i-a.i));
+  if(!rows.length){ wrap.innerHTML = `<div class="empty">この期間の記録はまだありません。</div>`; return; }
+  let html = `<div class="table-scroll"><table><thead><tr><th>日付</th><th>試験</th><th>科目</th><th style="text-align:right">分</th><th>メモ</th><th></th></tr></thead><tbody>`;
+  rows.forEach(o=>{
+    const sub = subjectById(o.s.subjectId);
+    const ex = sub ? examById(sub.examId) : null;
+    html += `<tr>
+      <td>${o.s.date.replace(/-/g,"/")}</td>
+      <td>${ex?`<span class="pill ${ex.cls}">${ex.short}</span>`:"-"}</td>
+      <td>${sub?sub.name:"（削除済み科目）"}</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums">${o.s.minutes}</td>
+      <td class="small">${escapeHtml(o.s.note||"")}</td>
+      <td class="tbl-actions">
+        <button class="ico" title="分を編集" data-edit="${o.i}">✏️</button>
+        <button class="ico" title="削除" data-del="${o.i}">🗑</button>
+      </td></tr>`;
+  });
+  html += `</tbody></table></div>`;
+  wrap.innerHTML = html;
+  wrap.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    state.sessions.splice(+b.dataset.del,1); save(); renderAll();
+  });
+  wrap.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.edit; const cur=state.sessions[i];
+    const v = prompt("勉強した分数を入力", cur.minutes);
+    if(v!==null && !isNaN(+v) && +v>0){ cur.minutes=Math.round(+v); save(); renderAll(); }
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- 進捗 ---------- */
+function renderProgress(){
+  const wrap = document.getElementById("progressWrap");
+  let html = "";
+  EXAMS.forEach(e=>{
+    const em = minutesByExam(e.id), et = targetByExam(e.id)*60;
+    const epct = et>0 ? Math.min(100, Math.round(em/et*100)) : 0;
+    html += `<div class="exam-head"><span class="pill ${e.cls}">${e.short}</span>
+      <span>${hours(em).toFixed(1)}h / ${(et/60).toFixed(0)}h（${epct}%）</span></div>`;
+    state.subjects.filter(s=>s.examId===e.id).forEach(s=>{
+      const m = minutesBySubject(s.id), t=(+s.target||0)*60;
+      const pct = t>0?Math.min(100,Math.round(m/t*100)):0;
+      html += `<div class="prog">
+        <div class="top"><span class="name">${s.name}</span>
+          <span class="val">${hours(m).toFixed(1)}h / ${(+s.target||0)}h（${pct}%）</span></div>
+        <div class="bar ${e.cls}"><span style="width:${pct}%"></span></div></div>`;
+    });
+  });
+  wrap.innerHTML = html;
+  renderWeekChart();
+}
+function renderPace(){
+  let html = "";
+  EXAMS.forEach(e=>{
+    const d = daysUntil(e.date);
+    const weeks = Math.max(1, Math.ceil(d/7));
+    const rec = recWeekly(e);
+    const actW = minutesThisWeekByExam(e.id)/60;
+    const pct = rec>0 ? Math.min(100, Math.round(actW/rec*100)) : (actW>0?100:0);
+    const left = d>0 ? `残り${d}日（約${weeks}週）` : "試験終了";
+    html += `<div class="prog">
+      <div class="top">
+        <span class="name"><span class="pill ${e.cls}">${e.short}</span> ${left}</span>
+        <span class="val">今週 ${actW.toFixed(1)}h / 推奨 ${rec.toFixed(1)}h</span>
+      </div>
+      <div class="bar ${e.cls}"><span style="width:${pct}%"></span></div></div>`;
+  });
+  document.getElementById("paceWrap").innerHTML = html;
+  const recW = recWeeklyTotal();
+  document.getElementById("paceSummary").innerHTML =
+    `<div class="big">${recW.toFixed(1)}<small> h/週</small></div>
+     <div class="sub">今週の推奨合計 ・ 1日あたり約 ${(recW/7).toFixed(1)}h ・ 今週の実績 ${(minutesThisWeek()/60).toFixed(1)}h</div>`;
+}
+function renderWeekChart(){
+  const chart = document.getElementById("weekChart");
+  const weeks = [];
+  const sow = startOfWeek(new Date());
+  for(let i=7;i>=0;i--){
+    const ws = new Date(sow); ws.setDate(ws.getDate()-i*7);
+    const we = new Date(ws); we.setDate(we.getDate()+7);
+    const min = state.sessions.filter(s=>{ const d=new Date(s.date+"T00:00:00"); return d>=ws && d<we; })
+      .reduce((a,s)=>a+s.minutes,0);
+    weeks.push({ label:`${ws.getMonth()+1}/${ws.getDate()}`, hours:min/60 });
+  }
+  const max = Math.max(1, ...weeks.map(w=>w.hours));
+  chart.innerHTML = weeks.map(w=>{
+    const h = Math.round(w.hours/max*110);
+    return `<div class="col"><div class="v">${w.hours>0?w.hours.toFixed(1):""}</div>
+      <div class="b" style="height:${h}px"></div><div class="cap">${w.label}</div></div>`;
+  }).join("");
+}
+
+/* ---------- 設定: 目標時間 ---------- */
+function renderTargets(){
+  const grid = document.getElementById("targetGrid");
+  let html = "";
+  EXAMS.forEach(e=>{
+    const tot = targetByExam(e.id);
+    html += `<div style="grid-column:1/-1;font-weight:700;color:var(--muted);margin-top:6px">
+      <span class="pill ${e.cls}" style="font-size:10.5px;padding:2px 8px">${e.short}</span>
+      <span style="font-weight:600;font-size:11.5px;margin-left:6px">合計 ${tot}h</span></div>`;
+    state.subjects.filter(s=>s.examId===e.id).forEach(s=>{
+      html += `<div>${s.name}</div>
+        <div><input type="number" min="0" step="1" value="${s.target}" data-target="${s.id}"> 時間</div>`;
+    });
+  });
+  grid.innerHTML = html;
+  grid.querySelectorAll("[data-target]").forEach(inp=>{
+    inp.onchange = ()=>{ const s=subjectById(inp.dataset.target); if(s){ s.target=Math.max(0,Math.round(+inp.value||0)); save(); renderDash(); renderPace(); renderProgress(); renderTargets(); } };
+  });
+  const sogoLabel = document.getElementById("sogoTotalLabel");
+  if(sogoLabel) sogoLabel.textContent = targetByExam("sogo");
+}
+
+/* ---------- まとめ描画 ---------- */
+function renderAll(){
+  renderDash(); renderSelectors(); renderSheet(); renderPace(); renderProgress(); renderTargets();
+}
+
+/* ---------- トースト ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- エクスポート/インポート ---------- */
+function download(filename, text, type){
+  const blob = new Blob([text], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function exportJson(){ download("study-tracker-backup.json", JSON.stringify(state,null,2), "application/json"); }
+function exportCsv(){
+  let csv = "date,exam,subject,minutes,note\n";
+  state.sessions.forEach(s=>{
+    const sub=subjectById(s.subjectId), ex=sub?examById(sub.examId):null;
+    csv += [s.date, ex?ex.short:"", sub?sub.name:"", s.minutes, '"'+String(s.note||"").replace(/"/g,'""')+'"'].join(",")+"\n";
+  });
+  download("study-tracker.csv", "﻿"+csv, "text/csv");
+}
+
+/* ---------- PWA: ホーム画面に追加 / インストール ---------- */
+function setupInstall(){
+  // 端末用アイコンを動的生成（ホーム画面に追加した時のアイコン）
+  try{
+    const c = document.createElement("canvas"); c.width=c.height=180;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0,0,180,180);
+    grad.addColorStop(0,"#3b63d6"); grad.addColorStop(1,"#5a3bd6");
+    g.fillStyle=grad; g.beginPath(); g.roundRect(0,0,180,180,38); g.fill();
+    g.font="96px serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText("📚",90,98);
+    const icon = c.toDataURL("image/png");
+    let link = document.querySelector('link[rel="apple-touch-icon"]');
+    if(!link){ link=document.createElement("link"); link.rel="apple-touch-icon"; document.head.appendChild(link); }
+    link.href = icon;
+    // Web App Manifest（Android Chrome 等のインストール用）
+    const manifest = {
+      name:"資格勉強 管理ツール", short_name:"勉強管理",
+      start_url:".", display:"standalone", background_color:"#f4f6fb", theme_color:"#3b63d6",
+      icons:[{src:icon,sizes:"180x180",type:"image/png"},{src:icon,sizes:"512x512",type:"image/png"}]
+    };
+    const mlink = document.createElement("link"); mlink.rel="manifest";
+    mlink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/json"}));
+    document.head.appendChild(mlink);
+  }catch(e){ console.warn(e); }
+
+  const tip = document.getElementById("installTip");
+  const tipText = document.getElementById("installTipText");
+  const btnInstall = document.getElementById("btnInstall");
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const dismissed = localStorage.getItem("installTipDismissed")==="1";
+
+  document.getElementById("btnInstallClose").onclick = ()=>{ tip.style.display="none"; localStorage.setItem("installTipDismissed","1"); };
+
+  if(isStandalone || dismissed){ tip.style.display="none"; return; }
+
+  // Android: ネイティブのインストールプロンプト
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt",(e)=>{
+    e.preventDefault(); deferredPrompt=e;
+    tip.style.display="flex"; btnInstall.style.display="inline-block";
+    tipText.textContent = "📱 アプリとしてインストールできます。";
+    btnInstall.onclick = async ()=>{ btnInstall.style.display="none"; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; tip.style.display="none"; };
+  });
+
+  // iOS Safari: 手順を案内（beforeinstallprompt 非対応）
+  if(isMobile && /iPhone|iPad|iPod/i.test(navigator.userAgent)){
+    tip.style.display="flex";
+    tipText.textContent = "📱 共有ボタン → 「ホーム画面に追加」でアプリのように使えます。";
+  }else if(isMobile){
+    tip.style.display="flex";
+    tipText.textContent = "📱 メニュー →「ホーム画面に追加」でアプリのように使えます。";
+  }
+}
+
+/* ---------- イベント結線 ---------- */
+function init(){
+  // tabs
+  document.querySelectorAll(".tab").forEach(tab=>{
+    tab.onclick = ()=>{
+      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById("panel-"+tab.dataset.tab).classList.add("active");
+    };
+  });
+
+  // timer
+  document.getElementById("btnStart").onclick = startTick;
+  document.getElementById("btnPause").onclick = pauseTick;
+  document.getElementById("btnReset").onclick = ()=>{ timer.pomos=0; resetTimer("work"); document.getElementById("btnStart").disabled=false; document.getElementById("btnPause").disabled=true; };
+  document.getElementById("btnSkip").onclick = ()=>{ onTimerComplete(); };
+  // 画面復帰時に実時間で残りを補正
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden && timer.running) tick(); });
+
+  // manual add
+  document.getElementById("mDate").value = todayStr();
+  document.getElementById("btnAddManual").onclick = ()=>{
+    const date=document.getElementById("mDate").value || todayStr();
+    const subjectId=document.getElementById("mSubject").value;
+    const minutes=Math.round(+document.getElementById("mMin").value||0);
+    const note=document.getElementById("mNote").value.trim();
+    if(!subjectId || minutes<=0){ toast("科目と分（1以上）を入力してください"); return; }
+    state.sessions.push({date,subjectId,minutes,note,source:"manual"});
+    save(); document.getElementById("mNote").value=""; renderAll(); toast("記録を追加しました");
+  };
+
+  // sheet filter
+  document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{ sheetRange=b.dataset.range; renderSheet(); });
+
+  // timer settings
+  document.getElementById("setWork").value = state.timer.work;
+  document.getElementById("setBreak").value = state.timer.brk;
+  document.getElementById("workLenLabel").textContent = state.timer.work;
+  document.getElementById("btnSaveTimer").onclick = ()=>{
+    state.timer.work = Math.max(1, Math.round(+document.getElementById("setWork").value||25));
+    state.timer.brk  = Math.max(1, Math.round(+document.getElementById("setBreak").value||5));
+    save(); document.getElementById("workLenLabel").textContent=state.timer.work;
+    if(!timer.running) resetTimer(timer.mode);
+    toast("タイマー設定を保存しました");
+  };
+
+  // backup
+  document.getElementById("btnExportJson").onclick = exportJson;
+  document.getElementById("btnExportCsv").onclick = exportCsv;
+  document.getElementById("btnImport").onclick = ()=>document.getElementById("importFile").click();
+  document.getElementById("importFile").onchange = (ev)=>{
+    const f=ev.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{ try{
+      const s=JSON.parse(r.result);
+      if(!s.sessions||!s.subjects) throw new Error("形式が不正です");
+      state=s; if(!state.timer) state.timer={work:25,brk:5};
+      save(); resetTimer("work"); renderAll();
+      document.getElementById("setWork").value=state.timer.work;
+      document.getElementById("setBreak").value=state.timer.brk;
+      toast("インポートしました");
+    }catch(e){ toast("読み込み失敗: "+e.message); } ev.target.value=""; };
+    r.readAsText(f);
+  };
+  document.getElementById("btnClear").onclick = ()=>{
+    if(confirm("すべての記録・設定を消去します。よろしいですか？")){
+      localStorage.removeItem(LS_KEY); state=load(); resetTimer("work"); renderAll(); toast("消去しました");
+    }
+  };
+
+  setupInstall();
+  resetTimer("work");
+  renderAll();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
